@@ -211,6 +211,7 @@ html.dark .art:not(:has(img)),html.dark .th:not(:has(img)){filter:brightness(.8)
 .cart{background:var(--card);border-radius:24px;padding:18px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
 .cart .chd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .cart .chd b{font-size:16px}
+.cart .fin:disabled{opacity:.55;cursor:wait}
 .cart label{display:block;font-size:11.5px;color:var(--mut);font-weight:600;margin:10px 0 5px}
 .cart .cend{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.cart .cendt{font-size:13px;font-weight:700;color:var(--ink)}.cart .cend>div:nth-child(2) label{margin-top:8px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1025,13 +1026,13 @@ function drawCart(){
  <div class="sw" onclick="cart.ent=!cart.ent;drawCart()"><span>Entregar na casa do cliente</span><span class="tog ${cart.ent?'on':''}"></span></div>
  ${cart.ent?`<label>Data da entrega</label><input type="date" value="${cart.dEnt}" onchange="cart.dEnt=this.value"><div class="mut" style="margin-top:6px">Vai entregar no endereço do cliente, lá em cima.</div>`:''}
  <label>Observações (sai na via)</label><input placeholder="Ex.: cor branca, montagem inclusa" value="${H(cart.obs)}" onchange="cart.obs=this.value">
- <button class="btn acc block fin" onclick="finalizar()">Finalizar venda · <span id="ctot2">${R(tot)}</span></button>
+ <button class="btn acc block fin" onclick="finalizar()" ${FIN?'disabled':''}>${FIN?'Salvando a venda…':`Finalizar venda · <span id="ctot2">${R(tot)}</span>`}</button>
  <button class="btn light block" style="margin-top:8px" onclick="salvarOrc()">${ic('pedidos','width:16px;height:16px')}Salvar como orçamento</button>
  ${cart.fromOrc?`<div class="mut" style="text-align:center;margin-top:8px">Carregado do orçamento nº ${String((S.orc.find(o=>o.id===cart.fromOrc)||{n:0}).n).padStart(5,'0')}</div>`:''}`;
  const q=cart.items.reduce((a,i)=>a+i.q,0);
  $('cfab').innerHTML=`<span>${q?q+' '+(q>1?'itens':'item')+' no pedido':'Pedido vazio'}</span><span>${R(tot)} →</span>`;
 }
-function updTot(){const t=R(Math.max(0,cSub()-(+cart.desc||0)));$('ctot').textContent=t;$('ctot2').textContent=t;const f=$('cfab');if(f)f.lastChild.textContent=t+' →'}
+function updTot(){const t=R(Math.max(0,cSub()-(+cart.desc||0)));$('ctot').textContent=t;if($('ctot2'))$('ctot2').textContent=t;const f=$('cfab');if(f)f.lastChild.textContent=t+' →'}
 function cq(k,d){cart.items[k].q+=d;if(cart.items[k].q<1)cart.items.splice(k,1);drawProds();drawCart()}
 // endereço em campos separados (grava tudo junto no mesmo campo do banco)
 function endParts(t){const o={r:'',nu:'',b:'',co:'',ref:''};t=(t||'').trim();if(!t)return o;
@@ -1044,7 +1045,9 @@ function cliFromCart(){let cli=cart.cli;if(!cli){toast('Escolhe o cliente');retu
  if(cli==='__new'){if(!cart.nc.n.trim()){toast('Coloca o nome do cliente novo');return null}cli=uid();S.cli.push({id:cli,loja:cart.loja,vend:cart.vend,n:cart.nc.n.trim(),tel:cart.nc.tel,cid:cart.end?cart.cid:'',end:cart.end})}
  return cli}
 function hideCart(){const c=$('cart');if(c)c.classList.remove('open')}
+var FIN=false;
 function finalizar(){
+ if(FIN)return;
  if(!cart.items.length){const cc=$('cart');if(cc)cc.classList.remove('open');return toast('Falta escolher os produtos da venda. Toque nos produtos para adicionar.',5000)}
  const sub=cSub(),dc=+cart.desc||0,tot=sub-dc;
  if(cart.pag==='Carnê'&&(cart.entr||0)>=tot)return toast('A entrada não pode ser maior que o total');
@@ -1058,7 +1061,8 @@ function finalizar(){
  S.sales.push(s);s.items.forEach(i=>{const p=S.prod.find(p=>p.id===i.prod);if(p)p.q=Math.max(0,p.q-i.q)});
  const c=S.cli.find(c=>c.id===cli);if(c&&cart.end&&(c.end!==cart.end||c.cid!==cart.cid)){c.cid=cart.cid;c.end=cart.end}
  if(cart.fromOrc){const o=S.orc.find(x=>x.id===cart.fromOrc);if(o)o.conv=s.n}
- save().then(()=>{newCart();mes=hoje().slice(0,7);render();verVia(s.id,true)});
+ FIN=true;document.querySelectorAll('.cart .fin').forEach(x=>{x.disabled=true;x.textContent='Salvando a venda…'});
+ save().then(()=>{FIN=false;newCart();mes=hoje().slice(0,7);render();verVia(s.id,true)},()=>{FIN=false;drawCart()});
 }
 function salvarOrc(){
  if(!cart.items.length)return toast('Adiciona pelo menos um produto');
@@ -2154,7 +2158,7 @@ const h0=(location.hash||'').slice(1);if([...TABS,['fluxo'],['admin'],['ajustes'
  render()})();
 
 // ---------- app instalável + sempre atualizado ----------
-const APP_VER='202611301456';
+const APP_VER='202611301529';
 let DEFER=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;$('inst').style.display='block'});
 $('inst').onclick=async()=>{if(!DEFER)return;DEFER.prompt();await DEFER.userChoice;DEFER=null;$('inst').style.display='none'};
