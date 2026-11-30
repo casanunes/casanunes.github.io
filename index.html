@@ -617,8 +617,8 @@ const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','De
 const MESL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const LOJAS=['Loja 1','Loja 2'];
 const CIDADES=['Itapevi','Jandira','Barueri','Osasco','São Roque','Araçariguama'];
-const PAG=['Pix','Cartão de crédito','Cartão de débito','Dinheiro','Carnê','Dividido'];
-const PAGS={'Pix':'Pix','Cartão de crédito':'Crédito','Cartão de débito':'Débito','Dinheiro':'Dinheiro','Carnê':'Carnê','Dividido':'Dividido'};
+const PAG=['Pix','Cartão de crédito','Cartão de débito','Dinheiro','Carnê','Dividido','Na entrega'];
+const PAGS={'Pix':'Pix','Cartão de crédito':'Crédito','Cartão de débito':'Débito','Dinheiro':'Dinheiro','Carnê':'Carnê','Dividido':'Dividido','Na entrega':'Pagar na entrega'};
 const PARC=['Cartão de crédito','Carnê'];
 const CATS=['Cama box','Colchão','Guarda-roupa','Cama, mesa e banho','Outros'];
 const uid=()=>crypto.randomUUID();
@@ -842,14 +842,15 @@ const inM=(x,k=mes)=>x.d.slice(0,7)===k;
 const custo=s=>s.items.reduce((a,i)=>a+P(i.prod).c*i.q,0);
 const fatAll=k=>r2(S.sales.filter(s=>!s.canc).reduce((a,s)=>a+recSale(s,k),0));
 const comV=(v,k)=>fatAll(k)*(+v.com||0)/100; // comissão = % do faturamento das DUAS lojas
-const vEnt=s=>s.pag==='Carnê'?(+s.entr||0):s.v;
+const vEnt=s=>s.pag==='Carnê'?(+s.entr||0):s.pag==='Na entrega'?0:s.v;
+const pgEnt=s=>S.cpag.find(x=>x.vid===s.id);
 const dsc=s=>s.items.map(i=>P(i.prod).n+(i.q>1?' ×'+i.q:'')).join(' + ');
 const stOf=s=>s.canc?['Cancelado','bad']:!s.ent?['Retirado','gr']:s.ent.st==='Entregue'?['Entregue','ok']:['A entregar','wa'];
 function cartaoParcelas(s){if(s.canc)return [];if(s.pag==='Dividido'){const o=[];(s.pags||[]).filter(p=>p.f==='Cartão de crédito').forEach(p=>{const q={v:+p.v||0,pag:p.f,parc:p.parc||1,d:s.d};o.push(...cartaoParcelas(q))});return o}if(s.pag!=='Cartão de crédito')return [];const n=Math.max(1,s.parc||1),net=(s.v-fee(s))/n;return Array.from({length:n},(_,j)=>({k:addM(s.d,j+1).slice(0,7),v:net}))}
 function recSale(s,k,fx){let t=0;
- if(s.pag==='Dividido'&&fx){if(inM(s,k))(s.pags||[]).forEach(p=>{if(p.f!=='Cartão de crédito')t+=+p.v||0});cartaoParcelas(s).forEach(c=>{if(c.k===k)t+=c.v})}else if(s.pag==='Cartão de crédito'&&fx){cartaoParcelas(s).forEach(c=>{if(c.k===k)t+=c.v})}else if(inM(s,k))t+=s.pag==='Carnê'?(+s.entr||0):s.v;
+ if(s.pag==='Dividido'&&fx){if(inM(s,k))(s.pags||[]).forEach(p=>{if(p.f!=='Cartão de crédito')t+=+p.v||0});cartaoParcelas(s).forEach(c=>{if(c.k===k)t+=c.v})}else if(s.pag==='Cartão de crédito'&&fx){cartaoParcelas(s).forEach(c=>{if(c.k===k)t+=c.v})}else if(inM(s,k)&&s.pag!=='Na entrega')t+=s.pag==='Carnê'?(+s.entr||0):s.v;
  (s.parcs||[]).forEach(p=>{if(p.pago&&!p.vp&&p.pago.slice(0,7)===k)t+=p.v});
- S.cpag.forEach(x=>{if(x.vid===s.id&&x.d.slice(0,7)===k)t+=x.v});return t}
+ S.cpag.forEach(x=>{if(x.vid!==s.id)return;if(fx&&s.pag==='Na entrega'&&x.fp==='Cartão de crédito'){cartaoParcelas({v:x.v,pag:x.fp,parc:s.parc||1,d:x.d,fee:s.fee}).forEach(c=>{if(c.k===k)t+=c.v});return}if(x.d.slice(0,7)===k)t+=x.v});return t}
 function recebido(k,l=loja,fx){let t=0;S.sales.filter(s=>!s.canc&&visS0(s)&&inL(s,l)).forEach(s=>{t+=recSale(s,k,fx)});return r2(t)}
 function aReceberCarne(l=loja){let t=0;S.sales.filter(s=>!s.canc&&visS0(s)&&inL(s,l)&&s.pag==='Carnê').forEach(s=>(s.parcs||[]).forEach(p=>{if(!p.canc)t+=prem(p)}));return r2(t)}
 function totals(k,l=loja){
@@ -1014,7 +1015,7 @@ function drawCart(){
  <label style="margin-top:14px">Produtos</label>
  ${cart.items.map((i,k)=>{const p=P(i.prod);return `<div class="ci">${pArt(p,'th')}<div><div class="nm">${H(p.n)}</div><div class="sub"><div class="qty"><button onclick="cq(${k},-1)">−</button><span>${i.q}</span><button onclick="cq(${k},1)">+</button></div><input class="pr" type="number" value="${i.u}" onchange="cart.items[${k}].u=+this.value||0;drawCart()"></div></div><div><div class="tot">${R(i.q*i.u)}</div><button class="x" style="float:right" onclick="cart.items.splice(${k},1);drawProds();drawCart()">${ic('x','width:14px;height:14px')}</button></div></div>`}).join('')||'<div class="empty" style="padding:20px">Toque nos produtos pra adicionar<br><button class="btn acc sm mobonly" style="margin-top:12px" onclick="hideCart()">← Escolher os produtos</button></div>'}
  <div class="sumbox"><p><span>Subtotal</span><span>${R(sub)}</span></p><p><span>Desconto (R$)</span><input type="number" value="${cart.desc||''}" placeholder="0,00" oninput="cart.desc=+this.value||0;updTot()"></p><p class="tt"><span>Total</span><b id="ctot">${R(tot)}</b></p></div>
- <label>Pagamento</label><div class="pays">${PAG.map(p=>`<button class="pay ${cart.pag===p?'on':''}" onclick="cart.pag='${p}';drawCart()">${PAGS[p]}</button>`).join('')}</div>
+ <label>Pagamento</label><div class="pays">${PAG.map(p=>`<button class="pay ${cart.pag===p?'on':''}" ${p==='Na entrega'?'style="grid-column:1/-1"':''} onclick="cart.pag='${p}';if(cart.pag==='Na entrega')cart.ent=true;drawCart()">${PAGS[p]}</button>`).join('')}</div>
  ${PARC.includes(cart.pag)&&cart.pag!=='Carnê'?`<label>Parcelas</label><select onchange="cart.parc=+this.value;cart.pv=0;drawCart()">${Array.from({length:cart.pag==='Carnê'?36:12},(_,i)=>`<option value="${i+1}" ${cart.parc===i+1?'selected':''}>${i+1}x</option>`).join('')}</select>`:''}
  ${cart.pag==='Carnê'?`<div class="two"><div><label>Entrada (R$)</label><input type="number" value="${cart.entr||''}" placeholder="0,00" onchange="cart.entr=+this.value||0;drawCart()"></div><div><label>Entrada paga em</label><select onchange="cart.entrPag=this.value">${['Dinheiro','Pix','Cartão de débito'].map(x=>`<option ${cart.entrPag===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
  <label>1º vencimento</label><input type="date" value="${cart.venc1}" onchange="cart.venc1=this.value;drawCart()">
@@ -1052,6 +1053,7 @@ function finalizar(){
  const sub=cSub(),dc=+cart.desc||0,tot=sub-dc;
  if(cart.pag==='Carnê'&&(cart.entr||0)>=tot)return toast('A entrada não pode ser maior que o total');
  if(cart.pag==='Dividido'){const e=spOk(cart.pags,tot);if(e)return toast(e,5000)}
+ if(cart.pag==='Na entrega'&&!cart.ent)return toast('Pagar na entrega precisa da entrega ligada. Liga "Entregar na casa do cliente".',5000);
  const cli=cliFromCart();if(!cli)return;
  const s={id:uid(),n:Math.max(0,...S.sales.map(s=>s.n))+1,d:hoje(),h:hhmm(),cli,vend:cart.vend,loja:cart.loja,items:cart.items.map(i=>({...i})),desc:dc,v:tot,pag:cart.pag,parc:PARC.includes(cart.pag)?cart.parc:1,obs:cart.obs,
   ent:cart.ent?{cid:cart.cid,end:cart.end,d:cart.dEnt||hoje(),st:'Agendada'}:null};
@@ -1113,7 +1115,7 @@ function card(s){
   ${itTbl(s)}
   ${s.canc?`<div class="mot"><b>Motivo:</b> ${H(s.canc.mot||'—')} · por ${H(s.canc.u)}</div>`:''}
   ${s.trocas&&s.trocas.length?`<div class="mut" style="margin:4px 0">${ic('swap','width:13px;height:13px;vertical-align:-2px')} ${s.trocas.length} troca${s.trocas.length>1?'s':''} feita${s.trocas.length>1?'s':''}</div>`:''}
-  <div class="otot"><span>Total <span class="mut" style="font-weight:500">· ${s.pag==='Dividido'?H(payTxt(s)):PAGS[s.pag]+(s.parc>1?' '+s.parc+'x':'')}</span></span><b style="${s.canc?'text-decoration:line-through':''}">${R(s.v)}</b></div>
+  <div class="otot"><span>Total <span class="mut" style="font-weight:500">· ${s.pag==='Dividido'?H(payTxt(s)):s.pag==='Na entrega'?(pgEnt(s)?'Pago na entrega, '+PAGS[pgEnt(s).fp]+(s.parc>1?' '+s.parc+'x':''):'<b style="color:var(--ink)">A receber na entrega</b>'):PAGS[s.pag]+(s.parc>1?' '+s.parc+'x':'')}</span></span><b style="${s.canc?'text-decoration:line-through':''}">${R(s.v)}</b></div>
   <div class="ob"><button class="btn light sm" onclick="verVia('${s.id}')">${ic('print','width:15px;height:15px')}Via do cliente</button>${ag?`<button class="btn acc sm" onclick="entregue('${s.id}')">${ic('check','width:15px;height:15px')}Marcar entregue</button>`:s.canc?`<button class="btn line sm" onclick="hist('${s.id}')">${ic('hist','width:15px;height:15px')}Histórico</button>`:`<button class="btn wa sm" onclick="zapPed('${s.id}')">${ic('wa')}WhatsApp + PDF</button>`}</div>
   ${s.canc?'':`<div class="ob2">${ag?waBtn(c.tel,msgEnt(s),'Avisar entrega'):''}${can('del')?`<button class="btn line" onclick="fTroca('${s.id}')">${ic('swap','width:14px;height:14px')}Troca</button><button class="btn line" onclick="fCanc('${s.id}')">${ic('ban','width:14px;height:14px')}Cancelar</button>`:''}${can('del')?`<button class="btn line" onclick="fEdit('${s.id}')">${ic('pedidos','width:14px;height:14px')}Editar pedido</button>`:''}<button class="btn line" onclick="fEnt('${s.id}')">${ic('pedidos','width:14px;height:14px')}Editar entrega</button><button class="btn line" onclick="hist('${s.id}')">${ic('hist','width:14px;height:14px')}Histórico</button></div>`}</div>`;
 }
@@ -1226,10 +1228,20 @@ function fEnt(id){const s=S.sales.find(x=>x.id===id);if(!s)return;const e=s.ent|
  modal(`<h2>Editar entrega · pedido #${String(s.n).padStart(5,'0')}</h2><div class="f">
  <label class="w">Como o cliente recebe<select id="et" onchange="$('ebox').style.display=this.value==='ent'?'':'none'">${opt([['ret','Retirou na loja'],['ent','Entrega na casa do cliente']],s.ent?'ent':'ret')}</select></label></div>
  <div id="ebox" class="f" style="display:${s.ent?'':'none'};margin-top:10px"><label>Cidade<select id="ec">${opt(CIDADES,e.cid)}</select></label><label>Data<input id="ed" type="date" value="${e.d||''}"></label>${(()=>{const p=endParts(e.end);return `<label>Rua<input id="eer" value="${H(p.r)}" placeholder="Ex.: Rua das Flores"></label><label>Número<input id="enu" value="${H(p.nu)}" placeholder="123"></label><label>Bairro<input id="eba" value="${H(p.b)}" placeholder="Ex.: Centro"></label><label>Complemento<input id="eco" value="${H(p.co)}" placeholder="Casa 2, apto 31"></label><label class="w">Ponto de referência<input id="erf" value="${H(p.ref)}" placeholder="Ex.: em frente à padaria"></label>`})()}<label class="w">Situação<select id="es">${opt([['Agendada','A entregar'],['Entregue','Já entregue']],e.st||'Agendada')}</select></label></div>${acts("sEnt('"+id+"')")}`)}
+function fPagEnt(id){const s=S.sales.find(x=>x.id===id);if(!s)return;const c=C(s.cli);
+ modal(`<h2>Entrega e pagamento · pedido #${String(s.n).padStart(5,'0')}</h2><p class="mut" style="margin:-4px 0 14px">${H(c.n)} vai pagar ${R(s.v)} na entrega. Como o cliente pagou?</p><div class="f">
+ <label class="w">Forma de pagamento<select id="pef" onchange="$('pepw').style.display=this.value==='Cartão de crédito'?'':'none'">${opt(FORMAS.map(f=>[f,PAGS[f]]),'Pix')}</select></label>
+ <label class="w" id="pepw" style="display:none">Parcelas no cartão<select id="pep">${opt(Array.from({length:12},(_,i)=>[String(i+1),(i+1)+'x de '+R(s.v/(i+1))]),'1')}</select></label></div>
+ <div class="acts"><button class="btn light" onclick="close_()">Voltar</button><button class="btn dark" onclick="doPagEnt('${id}')">Confirmar entrega e pagamento</button></div>`)}
+function doPagEnt(id){const s=S.sales.find(x=>x.id===id);if(!s||pgEnt(s))return close_();const fp=$('pef').value,pc=fp==='Cartão de crédito'?+$('pep').value||1:1;
+ S.cpag.push({id:uid(),vid:s.id,d:hoje(),v:s.v,fp,loja:s.loja,u:CU.n});s.parc=pc;s.fee=feeOf({v:s.v,pag:fp,parc:pc});
+ s.ent.st='Entregue';s.ent.d=hoje();logA(s,`Entregue e pago na entrega: ${R(s.v)} no ${PAGS[fp]}${pc>1?' '+pc+'x':''}`);save();close_();render();toast('Entrega e pagamento registrados')}
 function sEnt(id){const s=S.sales.find(x=>x.id===id);if(!s)return;const t=$('et').value;
+ const npg=s.pag==='Na entrega'&&!pgEnt(s);if(npg&&t!=='ent')return toast('Esse pedido é pago na entrega. Deixe como entrega e use "Marcar entregue" para registrar o pagamento.',6000);
+ const vaiEnt=npg&&$('es').value==='Entregue';if(vaiEnt)$('es').value='Agendada';
  if(t==='ent')s.ent={cid:$('ec').value,end:endJoin({r:$('eer').value,nu:$('enu').value,b:$('eba').value,co:$('eco').value,ref:$('erf').value}),d:$('ed').value||hoje(),st:$('es').value};else s.ent=null;
- logA(s,t==='ent'?'Entrega editada':'Marcado como retirado na loja');save();close_();render();toast('Entrega atualizada')}
-function entregue(id){const s=S.sales.find(x=>x.id===id);s.ent.st='Entregue';s.ent.d=hoje();logA(s,'Entrega concluída');save();render();toast('Entrega concluída')}
+ logA(s,t==='ent'?'Entrega editada':'Marcado como retirado na loja');save();close_();render();if(vaiEnt)return fPagEnt(id);toast('Entrega atualizada')}
+function entregue(id){const s=S.sales.find(x=>x.id===id);if(s.pag==='Na entrega'&&!pgEnt(s))return fPagEnt(id);s.ent.st='Entregue';s.ent.d=hoje();logA(s,'Entrega concluída');save();render();toast('Entrega concluída')}
 function fCanc(id){const s=S.sales.find(x=>x.id===id);
  modal(`<h2>Cancelar pedido #${String(s.n).padStart(5,'0')}?</h2><p class="mut" style="margin-bottom:14px">${H(C(s.cli).n)} · ${R(s.v)}. Os produtos voltam pro estoque e o pedido sai do faturamento, mas fica guardado na aba Cancelados${s.parcs?' e as parcelas em aberto do carnê são canceladas':''}.</p>
  <div class="f"><label class="w">Motivo<textarea id="cmot" rows="2" placeholder="Ex.: cliente desistiu, produto com defeito"></textarea></label></div>
@@ -1427,9 +1439,9 @@ let cxD=null,cxL=null;
 const FORMAS=['Dinheiro','Pix','Cartão de débito','Cartão de crédito'];
 function movCaixa(d,L){const m=[];
  S.sales.filter(s=>s.loja===L).forEach(s=>{
-  if(s.d===d&&!s.canc){if(s.pag==='Carnê'){if(s.entr)m.push({f:s.entrPag||'Dinheiro',v:s.entr,t:'Entrada de carnê',x:`#${s.n} ${C(s.cli).n}`})}else if(s.pag==='Dividido'){(s.pags||[]).forEach(p=>m.push({f:p.f,v:+p.v||0,t:'Venda (dividida)',x:`#${s.n} ${C(s.cli).n}`}))}else m.push({f:s.pag,v:s.v,t:'Venda',x:`#${s.n} ${C(s.cli).n}`})}
+  if(s.d===d&&!s.canc){if(s.pag==='Carnê'){if(s.entr)m.push({f:s.entrPag||'Dinheiro',v:s.entr,t:'Entrada de carnê',x:`#${s.n} ${C(s.cli).n}`})}else if(s.pag==='Dividido'){(s.pags||[]).forEach(p=>m.push({f:p.f,v:+p.v||0,t:'Venda (dividida)',x:`#${s.n} ${C(s.cli).n}`}))}else if(s.pag!=='Na entrega')m.push({f:s.pag,v:s.v,t:'Venda',x:`#${s.n} ${C(s.cli).n}`})}
   (s.parcs||[]).forEach(p=>{if(p.pago===d&&!p.vp&&(p.loja||s.loja)===L)m.push({f:p.fp,v:p.v,t:'Parcela de carnê',x:`#${s.n} ${C(s.cli).n} · ${p.k}/${s.parcs.length}`})});
-  S.cpag.filter(x=>x.vid===s.id&&x.d===d&&(x.loja||s.loja)===L).forEach(x=>m.push({f:x.fp,v:x.v,t:'Pagamento de carnê',x:`#${s.n} ${C(s.cli).n}`}));
+  S.cpag.filter(x=>x.vid===s.id&&x.d===d&&(x.loja||s.loja)===L).forEach(x=>m.push({f:x.fp,v:x.v,t:s.pag==='Na entrega'?'Pago na entrega':'Pagamento de carnê',x:`#${s.n} ${C(s.cli).n}`}));
   (s.trocas||[]).forEach(t=>{if(t.d===d&&t.dif)m.push({f:t.pag,v:t.dif,t:t.dif>0?'Diferença de troca':'Devolução de troca',x:`#${s.n} ${C(s.cli).n}`})});
  });return m}
 V.caixa=()=>{
@@ -2158,7 +2170,7 @@ const h0=(location.hash||'').slice(1);if([...TABS,['fluxo'],['admin'],['ajustes'
  render()})();
 
 // ---------- app instalável + sempre atualizado ----------
-const APP_VER='202611301529';
+const APP_VER='202611301554';
 let DEFER=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;$('inst').style.display='block'});
 $('inst').onclick=async()=>{if(!DEFER)return;DEFER.prompt();await DEFER.userChoice;DEFER=null;$('inst').style.display='none'};
