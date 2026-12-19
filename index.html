@@ -604,6 +604,33 @@ html:is([data-lay=lateral],[data-lay=denso],[data-lay=direita]) nav.top button{f
 .gmenu button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:500;color:var(--ink)}
 .gmenu button:hover{background:var(--soft)}.gmenu button.on{background:var(--soft);font-weight:700}
 .gmenu .ni svg{width:18px;height:18px}
+/* Visão geral: visual novo (dez/2026) */
+#view:has(.g-top) .hello h1{font-size:40px;font-weight:800;letter-spacing:-.035em}
+#view .g-top .card,#view .g-bot .card{border-radius:24px}
+#view .g-top .big{font-size:44px;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#view .g-top .tile{border-radius:24px}
+#view .g-top .tile .tv{font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#view .g-top .lj b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+#view .g-top .btns .btn.dark{background:var(--acc);color:var(--accTx);border-color:var(--acc)}
+#view .g-top .btns .btn.dark svg{stroke:var(--accTx)}
+#view .g-top .chartc h3,#view .g-bot .card h3{font-weight:800;letter-spacing:-.02em}
+@media(max-width:900px){#view:has(.g-top) .hello h1{font-size:28px}#view .g-top .big{font-size:34px}#view .g-top .tile .tv{font-size:24px}}
+#view .vg-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#view .vg-top .tile{border-radius:22px;padding:18px;gap:14px}
+#view .vg-top .tile .tv{font-size:26px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:12px}
+#view .vg-top .tile .td{flex-wrap:wrap}
+#view .vg-mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px;margin-top:16px;align-items:stretch}
+#view .vg-lojas{display:flex;flex-direction:column;gap:16px}
+#view .vg-loja{flex:1;display:flex;flex-direction:column;gap:10px;border-radius:22px}
+#view .vg-lh{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+#view .vg-lh .n{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+#view .vg-lh .n i{width:14px;height:14px;border-radius:4px;display:block}
+#view .vg-lv{font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#view .vg-loja .mf{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+#view .vg-mid .chartc{border-radius:22px}
+#view .g-bot .card{border-radius:22px}
+@media(max-width:1180px){#view .vg-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){#view .vg-top{grid-template-columns:repeat(2,minmax(0,1fr))}#view .vg-mid{grid-template-columns:1fr}#view .vg-top .tile .tv{font-size:21px}#view .vg-top .tile.acc{grid-column:1/-1}#view .vg-top .tile.acc .tv{font-size:30px}#view .vg-top .tile:last-child{grid-column:1/-1}}
 @media(min-width:1181px){#view .nv2{grid-template-columns:minmax(0,1fr) 440px}}
 @media(max-width:900px){#view .nv2 .pleft{padding:16px;border-radius:20px}#view .nv2 .nvh h1{font-size:28px}#view .nv2 .pc{grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"art pn pf" "art pm pf" "art inc pf";column-gap:12px}#view .nv2 .pc .art{width:52px;height:52px}#view .nv2 .pc .inc{justify-self:start;padding:3px 9px;font-size:11.5px}#view .nv2 .cart{border-radius:24px 24px 0 0}}
 @media(max-width:640px){#view .nv2 .nvh span{display:none}#view .nv2 .pc{grid-template-columns:52px minmax(0,1fr) auto!important;grid-template-areas:"art pn pn" "art pm pm" "art pf inc"!important;padding:10px 4px}#view .nv2 .pc .pn{font-size:14.5px}#view .nv2 .pc .pm{font-size:12px}#view .nv2 .pc .pf{justify-content:flex-start}#view .nv2 .pc .pf b{font-size:15px}#view .nv2 .pc .add{display:none}#view .nv2 .pc .inc{justify-self:end}}
@@ -979,17 +1006,12 @@ V.geral=()=>{
  const recent=[...t.sv,...rcb].sort((a,b)=>b.d.localeCompare(a.d)||(b.rc||0)-(a.rc||0)||b.n-a.n).slice(0,8); // parcelas de carnê pagas aparecem aqui só para mostrar; a conta do faturamento continua em recSale
  const ents=S.sales.filter(s=>s.ent&&s.ent.st==='Agendada'&&inL(s)&&visS(s)).sort((a,b)=>a.ent.d.localeCompare(b.ent.d)).slice(0,4);
  return head((h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', '+H(CU.n.split(' ')[0]),'Acompanhe as vendas, as entregas e o caixa das lojas.')+`
- <div class="g-top">
-  <div class="card">
-   <div class="lbl">Faturamento de ${MESL[+mes.slice(5)-1]}</div>
-   <div class="big">${R(t.fat)}</div>
-   <div>${dchip(t.fat,o.fat)} <span class="mut">que o mês passado</span></div>
-   ${isAdm()?`<div class="mut" style="margin-top:6px">A receber dos carnês: <b style="color:var(--ink)">${R(t.pend)}</b></div>`:''}
-   <div class="btns">${tabsOk().some(x=>x[0]==='pdv')?`<button class="btn dark" onclick="go('pdv')">${ic('plus')}Nova venda</button>`:''}${tabsOk().some(x=>x[0]==='pedidos')?`<button class="btn line" onclick="go('pedidos')">Ver pedidos</button>`:''}</div>
-   <div class="inner"><div class="ih">Lojas <span>| ${L.length===1?'sua loja':'Total '+L.length}</span></div>
-    <div class="lj" style="${L.length===1?'grid-template-columns:1fr':''}">${L.map(x=>{const m=S.meta[x.l]||0;return `<div style="${show(x.l)?'':'opacity:.45'}"><div class="n"><i class="${x.i?'hatch':'solid'}"></i>${x.l}</div><b>${R(x.t.fat)}</b><span class="mut">${x.t.sv.length} vendas</span><div class="mf" style="margin-top:4px"><span style="color:${m&&x.t.fat>=m?'var(--ok)':'var(--mut)'}">${m?(x.t.fat/m*100).toFixed(0)+'% da meta':'sem meta'}</span></div></div>`}).join('')}</div></div>
-  </div>
-  <div class="tiles">${tiles.map((x,i)=>`<div class="tile ${i===0?'acc':''}"><div class="th"><span>${x[0]}</span><i>${ic(x[3],'width:16px;height:16px')}</i></div><div><div class="tv">${x[1]}</div><div class="td">${x[2]}${x[2]?' este mês':''}</div></div></div>`).join('')}</div>
+ <div class="vg-top">
+  <div class="tile acc"><div class="th"><span>Faturamento de ${MESL[+mes.slice(5)-1]}</span><i>${ic('trend','width:16px;height:16px')}</i></div><div><div class="tv">${R(t.fat)}</div><div class="td">${dchip(t.fat,o.fat)} que o mês passado</div>${isAdm()?`<div class="td">A receber dos carnês: <b>${R(t.pend)}</b></div>`:''}</div></div>
+  ${tiles.filter(x=>x[0]!=='Ticket médio').map(x=>`<div class="tile"><div class="th"><span>${x[0]}</span><i>${ic(x[3],'width:16px;height:16px')}</i></div><div><div class="tv">${x[1]}</div><div class="td">${x[2]}${x[2]?' este mês':''}</div></div></div>`).join('')}
+ </div>
+ <div class="vg-mid">
+  <div class="vg-lojas">${L.map(x=>{const m=S.meta[x.l]||0,p=m?Math.min(100,x.t.fat/m*100):0;return `<div class="card vg-loja" style="${show(x.l)?'':'opacity:.45'}"><div class="vg-lh"><span class="n"><i class="${x.i?'hatch':'solid'}"></i>${x.l}</span><span class="mut">${x.t.sv.length} venda${x.t.sv.length===1?'':'s'}</span></div><div class="vg-lv">${R(x.t.fat)}</div><div class="pb ${x.i?'':'dk'}"><i style="width:${p}%"></i></div><div class="mf"><span>${m?(x.t.fat/m*100).toFixed(0)+'% da meta':'sem meta definida'}</span><span>${m?'meta '+R(m):''}</span></div></div>`}).join('')}</div>
   <div class="card chartc"><div class="ct"><div><h3>Faturamento por loja</h3><p>Últimos 6 meses</p></div></div>
    <div class="chartw"><div class="ch"><span>Vendas</span><span class="leg">${show('Loja 1')&&lojasOk().includes('Loja 1')?'<span><i class="solid"></i>Loja 1</span>':''}${show('Loja 2')&&lojasOk().includes('Loja 2')?'<span><i class="hatch"></i>Loja 2</span>':''}</span></div>
    <div class="chart"><div class="yax">${[4,3,2,1,0].map(i=>`<span>${i?Math.round(step*i/1000)+'k':'0'}</span>`).join('')}</div>
@@ -997,12 +1019,8 @@ V.geral=()=>{
   </div>
  </div>
  <div class="g-bot">
-  <div class="col">
-   <div class="card"><div class="ct"><div><h3>Meta do mês</h3><p>Quanto falta pra bater</p></div></div>
-    ${L.map(x=>{const m=S.meta[x.l]||0,p=m?Math.min(100,x.t.fat/m*100):0;return `<div class="meta"><div class="mh"><b>${x.l}</b><span class="mut">${m?(x.t.fat/m*100).toFixed(0):0}%</span></div><div class="pb ${x.i?'':'dk'}"><i style="width:${p}%"></i></div><div class="mf"><span><b>${R(x.t.fat)}</b> vendido</span><span>${R(m)}</span></div></div>`}).join('')}</div>
    <div class="card"><div class="ct"><div><h3>Próximas entregas</h3><p>${ents.length?'As mais próximas primeiro':'Nada agendado'}</p></div>${tabsOk().some(x=>x[0]==='pedidos')?`<button class="btn light sm" onclick="pedF='entregar';go('pedidos')">Ver todas</button>`:''}</div>
     ${ents.map(s=>`<div class="dl"><div class="ic">${ic('truck')}</div><div><b>${H(C(s.cli).n)}</b><span>${H(s.ent.cid)} · ${H(P(s.items[0].prod).n)}</span></div><div class="r"><b>${brs(s.ent.d)}</b><span>${s.loja}</span></div></div>`).join('')||'<div class="empty">Tudo entregue por aqui</div>'}</div>
-  </div>
   <div class="card"><div class="ct"><div><h3>Últimas vendas</h3><p>${t.sv.length} vendas em ${mlabel(mes)}</p></div><div class="search">${ic('search')}<input placeholder="Buscar" oninput="filtRows(this.value,'rt')"></div></div>
    <div class="tw"><table id="rt"><tr><th>Pedido</th><th>Cliente</th><th>Produtos</th><th class="r">Valor</th><th>Status</th><th>Data</th><th></th></tr>
    ${recent.map(s=>{if(s.rc)return `<tr><td class="mut">#${String(s.n).padStart(5,'0')}</td><td><b>${H(C(s.s.cli).n)}</b></td><td>Parcela do carnê<div class="mut" style="font-size:11px">${H(s.fp||'')}</div></td><td class="r"><b>${R(s.v)}</b></td><td><span class="st ok">Recebido</span></td><td class="mut">${brs(s.d)}</td><td></td></tr>`;const st=stOf(s);return `<tr><td class="mut">#${String(s.n).padStart(5,'0')}</td><td><b>${H(C(s.cli).n)}</b></td><td>${H(dsc(s))}</td><td class="r"><b>${R(vEnt(s))}</b>${s.pag==='Carnê'?`<div class="mut" style="font-size:11px">entrada · carnê ${R(s.v)}</div>`:''}</td><td><span class="st ${st[1]}">${st[0]}</span></td><td class="mut">${brs(s.d)} ${s.h||''}</td><td class="r"><button class="x" title="Via do cliente" onclick="verVia('${s.id}')">${ic('print','width:16px;height:16px')}</button></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Nenhuma venda nesse mês</td></tr>'}</table></div>
@@ -2226,7 +2244,7 @@ const h0=(location.hash||'').slice(1);if([...TABS,['fluxo'],['admin'],['ajustes'
  render()})();
 
 // ---------- app instalável + sempre atualizado ----------
-const APP_VER='202612191400';
+const APP_VER='202612191430';
 let DEFER=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;$('inst').style.display='block'});
 $('inst').onclick=async()=>{if(!DEFER)return;DEFER.prompt();await DEFER.userChoice;DEFER=null;$('inst').style.display='none'};
