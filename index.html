@@ -1687,6 +1687,9 @@ V.financeiro=()=>{
  const t=totals(mes),o=totals(prevK(mes)),cl=can('lucro');
  const vs=S.vend.filter(v=>inL(v)&&(!ownV()||v.id===CU.vend));
  const fx=t.ex.filter(e=>e.t==='Fixa'),vr=t.ex.filter(e=>e.t!=='Fixa');
+ // vendido por vendedor: mesma conta da Visão geral (recSale), para a soma da tabela bater com o Faturamento
+ const fV={};S.sales.filter(s=>visS(s)&&inL(s)).forEach(s=>{const k=vs.some(v=>v.id===s.vend)?s.vend:'';fV[k]=(fV[k]||0)+recSale(s,mes)});
+ const nOut=t.sv.filter(s=>!vs.some(v=>v.id===s.vend)).length,porL=loja==='Todas'&&!ownV()&&lojasOk().length>1?lojasOk().map(l=>l+': '+R(recebido(mes,l))).join(' · '):'';
  const tile=(l,v,d,k,acc)=>`<div class="tile ${acc?'acc':''}"><div class="th"><span>${l}</span><i>${ic(k,'width:16px;height:16px')}</i></div><div><div class="tv">${v}</div><div class="td">${d}</div></div></div>`;
  const tbl=(arr,tipo)=>`<div class="card"><div class="ct"><div><h3>Despesas ${tipo==='Fixa'?'fixas':'variáveis'}</h3><p>${R(arr.reduce((a,e)=>a+e.v,0))} no mês</p></div><button class="btn light sm" onclick="fDesp('${tipo}')">${ic('plus')}Adicionar</button></div>
   <div class="tw"><table><tr><th>Dia</th><th>Descrição</th><th>Loja</th><th class="r">Valor</th><th></th></tr>
@@ -1707,8 +1710,9 @@ V.financeiro=()=>{
  </div>
  <div class="card mt"><div class="ct"><div><h3>Equipe · salário e comissão</h3><p>Clique num vendedor pra mudar o salário ou a % de comissão</p></div>${isAdm()?`<button class="btn dark sm" onclick="fVend()">${ic('plus')}Vendedor</button>`:''}</div>
   <div class="tw"><table><tr><th>Vendedor</th><th>Loja</th><th class="r">Vendeu no mês</th><th class="r">Salário fixo</th><th class="r">Comissão</th><th class="r">Comissão no mês</th><th class="r">Total a pagar</th></tr>
-  ${vs.map(v=>{const sv=t.sv.filter(s=>s.vend===v.id),f=sv.reduce((a,s)=>a+vEnt(s),0),c=comV(v,mes);return `<tr class="${isAdm()?'cl':''}" ${isAdm()?`onclick="fVend('${v.id}')"`:''}><td><div style="display:flex;align-items:center;gap:10px"><span class="av" style="width:30px;height:30px;font-size:11px">${ini(v.n)}</span><b>${H(v.n)}</b></div></td><td class="mut">${v.loja}</td><td class="r">${R(f)} <span class="mut">(${sv.length})</span></td><td class="r">${R(v.sal)}</td><td class="r"><span class="chip">${v.com}%</span></td><td class="r">${R(c)}</td><td class="r"><b>${R(+v.sal+c)}</b></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Nenhum vendedor</td></tr>'}
-  <tr><td colspan="3"><b>Total</b></td><td class="r"><b>${R(t.sal)}</b></td><td></td><td class="r"><b>${R(t.com)}</b></td><td class="r"><b>${R(t.sal+t.com)}</b></td></tr></table></div></div>
+  ${vs.map(v=>{const sv=t.sv.filter(s=>s.vend===v.id),f=r2(fV[v.id]||0),c=comV(v,mes);return `<tr class="${isAdm()?'cl':''}" ${isAdm()?`onclick="fVend('${v.id}')"`:''}><td><div style="display:flex;align-items:center;gap:10px"><span class="av" style="width:30px;height:30px;font-size:11px">${ini(v.n)}</span><b>${H(v.n)}</b></div></td><td class="mut">${v.loja}</td><td class="r">${R(f)} <span class="mut">(${sv.length})</span></td><td class="r">${R(v.sal)}</td><td class="r"><span class="chip">${v.com}%</span></td><td class="r">${R(c)}</td><td class="r"><b>${R(+v.sal+c)}</b></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Nenhum vendedor</td></tr>'}
+  ${Math.abs(fV['']||0)>0.004?`<tr><td colspan="2" class="mut">Outros (sem vendedor ou de vendedor da outra loja)</td><td class="r">${R(r2(fV['']))} <span class="mut">(${nOut})</span></td><td colspan="4"></td></tr>`:''}
+  <tr><td colspan="2"><b>Total</b>${porL?`<div class="mut" style="font-size:12px">${porL}</div>`:''}</td><td class="r"><b>${R(t.fat)}</b></td><td class="r"><b>${R(t.sal)}</b></td><td></td><td class="r"><b>${R(t.com)}</b></td><td class="r"><b>${R(t.sal+t.com)}</b></td></tr></table></div></div>
  <div class="g2 mt">${tbl(fx,'Fixa')}${tbl(vr,'Variável')}</div>`;
 };
 function delExp(id){S.exp=S.exp.filter(x=>x.id!==id);save();render();toast('Despesa apagada')}
@@ -2244,7 +2248,7 @@ const h0=(location.hash||'').slice(1);if([...TABS,['fluxo'],['admin'],['ajustes'
  render()})();
 
 // ---------- app instalável + sempre atualizado ----------
-const APP_VER='202612191430';
+const APP_VER='202612301602';
 let DEFER=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;$('inst').style.display='block'});
 $('inst').onclick=async()=>{if(!DEFER)return;DEFER.prompt();await DEFER.userChoice;DEFER=null;$('inst').style.display='none'};
